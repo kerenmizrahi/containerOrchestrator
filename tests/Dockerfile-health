@@ -1,0 +1,8 @@
+# Use the tiny Alpine Linux image
+FROM alpine:latest
+
+# Expose port 5000 to the host
+EXPOSE 5000
+
+# Run a loop that listens on port 5000 and returns 200 OK
+CMD ["/bin/sh", "-c", "while true; do echo -e 'HTTP/1.1 200 OK\nContent-Length: 0\n\n' | nc -l -p 5000; done"]

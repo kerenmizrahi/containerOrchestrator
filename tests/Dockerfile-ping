@@ -1,0 +1,36 @@
+# Use Alpine Linux for a tiny footprint
+FROM alpine:latest
+
+# Install Bash, Curl, and Netcat
+RUN apk add --no-cache bash curl netcat-openbsd
+
+# Create the entrypoint script directly inside the image
+# We use 'printf' to write the multi-line script safely to /entrypoint.sh
+RUN printf '#!/bin/bash\n\
+\n\
+# --- 1. The Server (Background) ---\n\
+# Listen on port 5000 and return 200 OK to any request\n\
+while true; do\n\
+    echo -e "HTTP/1.1 200 OK\\r\\nContent-Length: 13\\r\\n\\r\\nHello from nc" | nc -l -p 5000 -q 1 > /dev/null\n\
+done &\n\
+\n\
+echo "Server listening on port 5000..."\n\
+\n\
+# --- 2. The Client (Foreground) ---\n\
+# Ping the HEALTH_SERVICE every 2 seconds if the variable is set\n\
+while true; do\n\
+    if [ -n "$HEALTH_SERVICE" ]; then\n\
+        echo "Sending request to http://$HEALTH_SERVICE..."\n\
+        curl -s -m 1 "http://$HEALTH_SERVICE" || echo "Request failed"\n\
+    else\n\
+        echo "HEALTH_SERVICE variable not set. Waiting..."\n\
+    fi\n\
+    sleep 2\n\
+done\n'\
+> /entrypoint.sh && chmod +x /entrypoint.sh
+
+# Expose port 5000
+EXPOSE 5000
+
+# Run the generated script
+CMD ["/bin/bash", "/entrypoint.sh"]

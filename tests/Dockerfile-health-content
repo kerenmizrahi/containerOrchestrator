@@ -1,0 +1,14 @@
+FROM alpine:latest
+
+EXPOSE 5000
+
+RUN apk add --no-cache bash netcat-openbsd curl
+
+CMD ["/bin/sh", "-c", "while true; do \
+    if [ -z \"$CONTENT\" ]; then \
+        echo -e 'HTTP/1.1 200 OK\\r\\nContent-Length: 0\\r\\n\\r\\n'; \
+    else \
+        LEN=$(echo -n \"$CONTENT\" | wc -c); \
+        echo -e \"HTTP/1.1 200 OK\\r\\nContent-Length: $LEN\\r\\n\\r\\n$CONTENT\"; \
+    fi | nc -l -p 5000; \
+done"]
